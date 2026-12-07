@@ -867,6 +867,17 @@ describe('segurança do link (KAN-77, KAN-78, KAN-79)', () => {
     await grupoFixo({ freq: 'fixo', cfg: { fixos: [{ dow: 0, ini: '09:30' }], fixosChave: ['7-0930'] } });
     await assertSucceeds(setDoc(doc(db.anon(), G + '/rodadas/f-' + proximo(7) + '-0930/presencas/j1'), base()));
   });
+  /* KAN-327 (pelada-v133): os casos do KAN-199 só conferiam os próximos dias; o próprio dia do jogo também precisa
+     aceitar (as recusas de 30/11 e 07/12 foram em dia de jogo, antes de alguém abrir a rodada na gestão). */
+  test('CT-KAN-327-04: o jogo fixo de hoje, ainda sem documento, aceita a presença e a troca de resposta', async () => {
+    const d = new Date(),
+      hoje = d.toISOString().slice(0, 10),
+      dia = d.getUTCDay() || 7;
+    await grupoFixo({ freq: 'fixo', cfg: { fixos: [{ dow: dia % 7, ini: '20:00' }], fixosChave: [dia + '-2000'] } });
+    const p = G + '/rodadas/f-' + hoje + '-2000/presencas/j1';
+    await assertSucceeds(setDoc(doc(db.anon(), p), base()));
+    await assertSucceeds(setDoc(doc(db.anon(), p), Object.assign(base(), { s: 'out', t: Date.now() })));
+  });
   test('CT-KAN-199-04: a rodada já criada pelo administrador continua aceitando, mesmo fora da lista', async () => {
     await grupoFixo({ freq: 'esporadico', cfg: { fixosChave: [] } });
     await assertSucceeds(setDoc(doc(db.anon(), G + '/rodadas/r1/presencas/j1'), base()));

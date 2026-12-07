@@ -2,6 +2,7 @@ import * as backend from './backend.js';
 import { toast, today } from './util.js';
 import { changed } from '../ui/render.js';
 import { proximaTentativa } from './carga.ts';
+import { detalheDaRecusa } from '../dominio/recusa.ts';
 import { tx } from '../i18n/index.js';
 import type { Estado } from './tipos';
 
@@ -106,10 +107,20 @@ function w<T>(p: T | Promise<T>): Promise<T> {
   return Promise.resolve(p).catch(e => {
     console.error(e);
     toast(tx(e && e.code === 'permission-denied' ? 'erro.semPermissao' : 'erro.salvar'));
-    /* KAN-239: o código do erro vai junto, para o coletor de falhas (nucleo/falhas.ts). */
-    document.dispatchEvent(new CustomEvent('nj-gravacao-falhou', { detail: (e && (e.code || e.message)) || '?' }));
+    /* KAN-239: o código do erro vai junto, para o coletor de falhas (nucleo/falhas.ts); desde a v133 (KAN-327),
+       também o caminho mascarado e as pistas do que as regras conferem (dominio/recusa.ts). */
+    const cod = (e && (e.code || e.message)) || '?';
+    const det = e && e.caminhoBruto ? detalheDaRecusa(e.caminhoBruto, contextoDaRecusa()) : '';
+    document.dispatchEvent(new CustomEvent('nj-gravacao-falhou', { detail: det ? cod + ' · ' + det : cod }));
     throw e;
   });
+}
+function contextoDaRecusa() {
+  try {
+    return { rod: S.rod || {}, app: S.app, jog: S.jog || {}, logado: !!S.user, acao: S.ultAcao };
+  } catch {
+    return { rod: {}, app: null, jog: {}, logado: false };
+  }
 }
 const clean = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 

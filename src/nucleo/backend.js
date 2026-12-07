@@ -270,7 +270,7 @@ function recusarComoFirestore(o) {
 function recusarNoTeste(p) {
   const l = typeof window !== 'undefined' && window.__njRecusar;
   if (Array.isArray(l) && l.some(x => String(p).startsWith(x)))
-    throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+    throw Object.assign(new Error('permission-denied'), { code: 'permission-denied' });
 }
 function LocalBackend() {
   const K = 'pelada-demo-v2';

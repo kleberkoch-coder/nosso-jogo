@@ -6873,7 +6873,7 @@ with sync_playwright() as pw:
            f'CT-KAN-327-02: o registro não leva o código do grupo, do jogador nem e-mail ({m133!r})')
         # Promessa de gravação recusada sem tratamento: também leva o caminho mascarado
         p133.evaluate("window.__njRecusar=[]")
-        p133.evaluate("Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied',caminhoBruto:'grupos/abc133/privado/caixa'}))")
+        p133.evaluate("()=>{setTimeout(()=>{Promise.reject(Object.assign(new Error('permission-denied'),{code:'permission-denied',caminhoBruto:'grupos/abc133/privado/caixa'}))},0)}")
         p133.wait_for_timeout(4000)
         er133 = [x.get('m', '') for x in p133.evaluate(FAL133) if x.get('t') == 'erro']
         ok('permission-denied · grupos/*/privado/caixa' in er133 and not any('abc133' in x for x in er133),

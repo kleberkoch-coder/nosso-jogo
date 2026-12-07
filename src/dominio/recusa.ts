@@ -36,7 +36,7 @@ export function chaveDoFixo(rid: string): string | null {
 type Rod = { locked?: unknown; cancelada?: unknown } | null | undefined;
 export type Contexto = {
   rod: Record<string, Rod>;
-  app: { freq?: unknown; ativo?: unknown; bloq?: unknown; cfg?: { fixosChave?: unknown } } | null;
+  app: { freq?: unknown; ativo?: unknown; bloq?: unknown; cfg?: object } | null;
   jog: Record<string, unknown>;
   logado: boolean;
   acao?: string;
@@ -55,7 +55,7 @@ export function pistaDaPresenca(rid: string, pid: string, c: Contexto): string[]
   else {
     out.push('rodada sem documento');
     const k = chaveDoFixo(rid),
-      ch = a.cfg && a.cfg.fixosChave;
+      ch = a.cfg && (a.cfg as { fixosChave?: unknown }).fixosChave;
     if (k) {
       const lista = Array.isArray(ch) ? ch.map(String) : null;
       out.push(

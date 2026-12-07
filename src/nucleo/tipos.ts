@@ -285,6 +285,8 @@ export type Estado = {
   conv: Mapa<unknown>;
   loaded: Mapa<boolean>;
   falhou?: Mapa<string>;
+  /* KAN-327: o último botão tocado (data-a), para o coletor de falhas. */
+  ultAcao?: string;
   dataOn?: boolean;
   migr?: { v?: number; [k: string]: unknown } | null;
   migrando?: boolean;

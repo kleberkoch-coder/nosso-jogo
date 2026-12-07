@@ -6846,6 +6846,40 @@ with sync_playwright() as pw:
             p132.emulate_media(color_scheme='light')
         ctx132.close()
 
+        # ---------- v133 (KAN-327): a gravação recusada diz o que foi recusado (caminho mascarado, pistas e ação)
+        FAL133 = "(()=>{const s=JSON.parse(localStorage.getItem('pelada-demo-v2')||'{}');return Object.entries(s).filter(([k])=>/^falhas\\/[^/]+$/.test(k)).map(([,v])=>v)})()"
+        ctx133 = b.new_context(viewport={'width': 360, 'height': 740}, has_touch=True, service_workers='block', timezone_id='America/Sao_Paulo')
+        # Sem anotar erros desta página: o caso CT-KAN-327-03 cria de propósito uma promessa recusada sem tratamento
+        p133 = ctx133.new_page()
+        abrir_entrada(p133, 'criar')
+        p133.fill('#le', 'v133@teste.com'); p133.fill('#lp', 'Jogo@2026'); p133.fill('#lp2', 'Jogo@2026'); p133.keyboard.press('Enter'); p133.wait_for_selector('#ngBox', timeout=12000)
+        p133.fill('#ngn', 'Recusa FC'); p133.click('[data-a=pickSport][data-v=futebol]'); p133.click('[data-a=createGroup]')
+        p133.wait_for_function("location.hash.startsWith('#/g/')"); p133.wait_for_timeout(1500)
+        g133 = p133.url.split('#/g/')[1]
+        p133.click('[data-a=tab][data-v=jogadores]'); p133.wait_for_timeout(300)
+        p133.click('[data-a=seed]'); p133.wait_for_timeout(1500)
+        p133.click('[data-a=tab][data-v=rodada]'); p133.wait_for_timeout(400)
+        # O banco recusa as gravações nas rodadas deste grupo, como o Firebase faria
+        p133.evaluate("(g)=>{window.__njRecusar=['grupos/'+g+'/rodadas/']}", g133)
+        p133.locator('[data-a=mark][data-v=in]').first.click(); p133.wait_for_timeout(800)
+        t133 = p133.inner_text('#toast')
+        p133.wait_for_timeout(4000)
+        gr133 = [x for x in p133.evaluate(FAL133) if x.get('t') == 'gravacao']
+        m133 = gr133[0].get('m', '') if gr133 else ''
+        ok('Sem permissão' in t133 and len(gr133) == 1 and m133.startswith('permission-denied · grupos/*/rodadas/')
+           and '/presencas/*' in m133 and 'ação mark' in m133 and ('rodada sem documento' in m133 or 'rodada criada' in m133) and 'no elenco' in m133,
+           f'CT-KAN-327-01: a presença recusada vira um registro "gravacao" com o código, o caminho, as pistas e a ação ({t133!r}, {m133!r})')
+        ok(m133 and g133 not in m133 and not re.search(r'@|teste\.com', m133) and len(m133) <= 300,
+           f'CT-KAN-327-02: o registro não leva o código do grupo, do jogador nem e-mail ({m133!r})')
+        # Promessa de gravação recusada sem tratamento: também leva o caminho mascarado
+        p133.evaluate("window.__njRecusar=[]")
+        p133.evaluate("Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied',caminhoBruto:'grupos/abc133/privado/caixa'}))")
+        p133.wait_for_timeout(4000)
+        er133 = [x.get('m', '') for x in p133.evaluate(FAL133) if x.get('t') == 'erro']
+        ok('permission-denied · grupos/*/privado/caixa' in er133 and not any('abc133' in x for x in er133),
+           f'CT-KAN-327-03: a promessa recusada sem tratamento vira "erro" com o caminho mascarado ({er133})')
+        ctx133.close()
+
     if parte('b'):
         # ---------- v35 (KAN-142): "Continuar com o Google" na aba errada entra ou cria a conta e avisa (navegador separado)
         ctx3 = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); p3 = ctx3.new_page()

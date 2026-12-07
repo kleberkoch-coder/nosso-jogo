@@ -60,6 +60,7 @@ document.addEventListener('click', e => {
     toast(tx('soVer.barrado'));
     return;
   }
+  S.ultAcao = el.dataset.a;
   const f = ACT[el.dataset.a];
   if (!f) {
     /* KAN-149: ação de gestão antes de a parte de gestão chegar: carrega e toca de novo. */ if (!adm()) {

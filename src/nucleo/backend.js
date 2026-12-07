@@ -265,6 +265,13 @@ function recusarComoFirestore(o) {
   if (window.__falharGravacao) throw new Error('teste: gravação recusada');
   if (o && temListaDentroDeLista(o)) throw new Error('firestore: nested-arrays');
 }
+/* Testes (KAN-327): window.__njRecusar = ['grupos/x/rodadas/'] faz o modo demonstração recusar, como o Firebase
+   ("permission-denied"), as gravações que começam por um desses caminhos. */
+function recusarNoTeste(p) {
+  const l = typeof window !== 'undefined' && window.__njRecusar;
+  if (Array.isArray(l) && l.some(x => String(p).startsWith(x)))
+    throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+}
 function LocalBackend() {
   const K = 'pelada-demo-v2';
   /* KAN-276: sem App Check no modo demonstração; os testes contam os pedidos de comprovante novo. */
@@ -431,6 +438,7 @@ function LocalBackend() {
       return cl(read(path));
     },
     set: async (p, o) => {
+      recusarNoTeste(p);
       recusarComoFirestore(o);
       store[p] = cl(o);
       save();
@@ -438,6 +446,7 @@ function LocalBackend() {
       await sleep(250);
     },
     patch: async (p, campos) => {
+      recusarNoTeste(p);
       recusarComoFirestore(campos);
       aplicarLocal(p, campos);
       /* KAN-313: o registro de uso (nucleo/uso.ts) grava sozinho, inclusive ao recarregar; regravar o banco inteiro
@@ -448,6 +457,7 @@ function LocalBackend() {
       await sleep(250);
     },
     lote: async ops => {
+      ops.forEach(x => recusarNoTeste(x.p));
       ops.forEach(x => recusarComoFirestore(x.o));
       ops.forEach(x => {
         if (x.tipo === 'del') delete store[x.p];
@@ -459,6 +469,7 @@ function LocalBackend() {
       await sleep(250);
     },
     del: async p => {
+      recusarNoTeste(p);
       delete store[p];
       save();
       notify();
@@ -503,7 +514,25 @@ function wrapBackend(b) {
   ['set', 'patch', 'lote', 'del', 'login', 'signup', 'reset', 'logout', 'google'].forEach(k => {
     const f = b[k];
     const grava = ['set', 'patch', 'lote', 'del'].includes(k);
-    b[k] = (...a) => (grava && USO.n++, track(f.apply(b, a)));
+    b[k] = (...a) => {
+      if (!grava) return track(f.apply(b, a));
+      USO.n++;
+      const pr = f.apply(b, a);
+      /* KAN-327: a gravação recusada leva o caminho (só na memória; o coletor de falhas grava mascarado). */
+      return track(
+        pr && pr.catch
+          ? pr.catch(e => {
+              if (e && typeof e === 'object' && !e.caminhoBruto)
+                try {
+                  e.caminhoBruto = k === 'lote' ? (a[0] || []).map(x => x && x.p) : a[0];
+                } catch {
+                  /* erro congelado: segue sem o caminho */
+                }
+              throw e;
+            })
+          : pr
+      );
+    };
   });
   ['sub', 'query'].forEach(k => {
     const f = b[k];

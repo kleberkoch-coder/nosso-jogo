@@ -1,7 +1,7 @@
 # Nosso Jogo: regras em vigor (resumo)
 
-Leia este arquivo primeiro. Ele traz só o que vale hoje, uma linha por regra. O histórico e o detalhe ficam em `VISAO-DO-PRODUTO.md` (produto), `docs/ARQUITETURA.md` (técnica, decisões D1 a D74) e `DESIGN-SYSTEM.md` (visual). O código entre parênteses é o cartão do Jira.
-Atualizado na pelada-v132 (25/11/2026). Toda entrega que mudar uma regra atualiza a linha aqui, na mesma proposta.
+Leia este arquivo primeiro. Ele traz só o que vale hoje, uma linha por regra. O histórico e o detalhe ficam em `VISAO-DO-PRODUTO.md` (produto), `docs/ARQUITETURA.md` (técnica, decisões D1 a D75) e `DESIGN-SYSTEM.md` (visual). O código entre parênteses é o cartão do Jira.
+Atualizado na pelada-v133 (07/12/2026). Toda entrega que mudar uma regra atualiza a linha aqui, na mesma proposta.
 
 ## Princípios
 - O jogador nunca precisa de conta: confirma e vota pelo link do WhatsApp.
@@ -32,7 +32,7 @@ Atualizado na pelada-v132 (25/11/2026). Toda entrega que mudar uma regra atualiz
 - **Falhas no uso** (KAN-239, 1ª parte, v105; pedido do Kleber de 11/11 para achar o aparelho dos picos do App Check, KAN-88; regra em `dominio/falhas.ts`, com teste): o app grava sozinho, em `falhas/{id}`:
   - quando o comprovante do App Check não vem;
   - quando dá erro de código;
-  - quando o Firebase recusa uma gravação.
+  - quando o Firebase recusa uma gravação. **Desde a v133 (KAN-327; regra em `dominio/recusa.ts`, com teste):** a mensagem diz também **o que** foi recusado: o caminho com os códigos trocados por `*` (ex.: `grupos/*/privado/caixa`; o código da rodada fixa, que é só data e horário, fica), o último botão tocado (ex.: "ação pubMark") e, se não havia login, "sem login". Na presença, vêm as pistas do que as regras conferem: rodada criada, sem documento, com a lista fechada ou cancelada; a chave do jogo fixo (dia de 1 a 7 e horário) na lista do grupo ou fora dela; grupo inativo ou esporádico; jogador no elenco ou fora. A promessa de gravação recusada sem tratamento (tipo Erro) também leva o caminho.
 
   Desde a v131 (KAN-263), também **quando uma tela passa de 12 s carregando** (tipo Demora, no link da rodada, da votação e da avaliação) e **quando uma parte do app não baixa** (tipo Parte, com o nome da parte). No portal, cada falha com pilha tem **Ver no código**, que mostra o arquivo e a linha do código original pelos mapas de origem que o site publica (o site libera os mapas só para o endereço do portal); mapa de versão que já saiu do ar deixa o ponto como estava. O portal **apaga sozinho os registros com mais de 90 dias** ao abrir.
 
@@ -344,6 +344,7 @@ Atualizado na pelada-v132 (25/11/2026). Toda entrega que mudar uma regra atualiz
 | Planos e portal | `portal/`; no app, `ui/Plano.tsx` (cadeado, avisos), `ui/PlanosJanela.tsx` (Planos, escolher grupos), cadeados em `ui/render.js`, `telas/Ranking.tsx`, `telas/Rodada.tsx` | `portal/tela.js`; `acoes/plano.ts` (testarPlano, escolherAtivos), `acoes/grupo-lote.js` (criar, duplicar, reativar) | `dominio/planos.ts` (situacao, espelho, limites, soVe, listaDeConvidados); `nucleo/plano.ts` (plano da conta e do grupo, espelho, lista de ativos e de convidados, euSoVejo); `soVer()` em `dominio/grupo.js` e o bloqueio em `eventos.js`; `recurso(k)` em `dominio/grupo.js` | `contas/{uid}` (plano, teste, ativos), `sistema/planos` (transicaoAte), `grupos/{gid}` (pl, adms) | `regras/planos`, `regras-firebase` (KAN-119, KAN-204), `testes_app.py` (CT-KAN-119, CT-KAN-204), `persistencia_app.py` (P24, P25) |
 | Janelas e avisos | `ui/dialogos.js`, `ui/Compartilhar.tsx` (janela do WhatsApp, KAN-131), `nucleo/util.js` (toast) | `acoes/conta.js` (confSim) | — | — | `testes_app.py` (CT-KAN-128) |
 | Tamanho e carga | `ui/render.js` (espera a gestão e as abas sob demanda) | `acoes.js` (só públicas) | `admin.js` (carregarPartida, carregarAba), `abas/*.ts` (Caixa, Histórico, Votação, Ranking), `entrar.ts` e `nucleo/carga-entrar.ts` (tela de entrar), `nucleo/carga-admin.js`, `build.mjs` | — | `testes_app.py` (CT-KAN-149, CT-KAN-180, CT-KAN-183) |
+| Falhas no uso e gravação recusada (KAN-239, KAN-327) | portal (painel de falhas) | `nucleo/estado.ts` (`w`), `eventos.js` (último botão) | `nucleo/falhas.ts` (coletor), `nucleo/backend.js` (caminho da recusa), `dominio/falhas.ts`, `dominio/recusa.ts` | `falhas/{conta}_{dia}_{n}` | `regras/falhas`, `regras/recusa`, `testes_app.py` (CT-KAN-239, CT-KAN-327), `regras-firebase` (CT-KAN-327-04) |
 | Esportes | catálogo em `dominio/esportes.js` | — | — | `grupos/{gid}` (sport, posx) | `testes_app.py` (outros esportes, CT-KAN-75) |
 | Abertura do app instalado | `ui/render.js` (home) | `acoes/conta.js` (Sair) | `inicio.js` (marca `nj-organizador`, último link `pelada-last`) | nenhum (só o aparelho) | `testes_app.py` (CT-KAN-171) |
 Qualquer mudança em `firestore.rules` afeta todas as linhas: rodar o emulador (`testes/regras-firebase`) e avisar o Kleber.

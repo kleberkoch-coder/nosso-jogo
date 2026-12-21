@@ -137,7 +137,9 @@ async function falhasAviso(trecho) {
 }
 
 test('CT-KAN-242-12: falhas dos avisos vão para o banco de falhas (envio recusado e teto do mês), sem nada pessoal', async () => {
-  const agora = Date.UTC(2026, 11, 10, 12);
+  /* Data longe no futuro: os testes de antes gravam o freio com a hora de verdade (gatilhos no emulador); com uma data
+     fixa no passado (10/12/2026), a resposta caía no freio depois dessa data (KAN-312, pelada-v134). */
+  const agora = Date.UTC(2099, 0, 10, 12);
   const comErro = async ms => ms.map((m, i) => (i === 0 ? 'messaging/internal-error' : 'ok'));
   const r = await aoResponder(
     db,
@@ -169,7 +171,7 @@ test('CT-KAN-242-12: falhas dos avisos vão para o banco de falhas (envio recusa
   ]);
   /* Teto: o mês já chegou no limite (todas as partes cheias); nada sai e a falha fica registrada uma vez só. */
   for (let k = 0; k < PARTES; k++)
-    await db.doc('avisosEnviados/_teto_mes_' + k).set({ k: '2026-12', n: Math.ceil(LIMITE_MES / PARTES) });
+    await db.doc('avisosEnviados/_teto_mes_' + k).set({ k: '2099-01', n: Math.ceil(LIMITE_MES / PARTES) });
   const nada = [];
   for (let i = 0; i < 3; i++)
     assert.equal(

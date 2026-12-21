@@ -187,7 +187,7 @@ test('CT-KAN-312-02: 200 respostas em 1 minuto, em 20 grupos: todos os avisos sa
         ini = Date.now();
       try {
         const r = await aoResponder(
-          db,
+          contador(db).db,
           { gid, rid: 'rp', pid },
           null,
           { s: 'in', by: 'anonPico' + i, nome: 'Jog ' + i },

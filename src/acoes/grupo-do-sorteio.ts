@@ -13,6 +13,7 @@ import textos from '../i18n/pt-BR-grupodosorteio';
 import * as banco from '../nucleo/backend.js';
 import { editRat, editRod, setPres } from '../nucleo/edicoes.js';
 import { GB, S, clean, w } from '../nucleo/estado.js';
+import { esperarPlano } from '../nucleo/plano';
 import { $, toast, today } from '../nucleo/util.js';
 import { ACT } from '../acoes.js';
 import { closeDlg, dlg } from '../ui/dialogos.js';
@@ -54,11 +55,15 @@ function apagar() {
 
 /* Abre o "Novo grupo" já com o esporte do sorteio. Não abre de novo se já estiver aberto. */
 /* No limite de grupos do plano, o "Novo grupo" mostra os planos; isso acontece uma vez por visita, não a cada volta à
-   página inicial (o sorteio continua guardado). */
+   página inicial (o sorteio continua guardado).
+   KAN-328: o limite só é conferido depois que a conta e os planos chegaram; antes, a conta pareceria Grátis. */
 let avisouLimite = false;
 export async function abrir() {
   const d = ler();
   if (!d || avisouLimite || (dlg.open && $('#dlg [data-a=criarGrupoDoSorteio]'))) return;
+  /* Sem a conta (sinal fraco demais), não abre nada: o sorteio continua guardado para a próxima volta. */
+  if (!(await esperarPlano())) return;
+  if (!ler() || (dlg.open && $('#dlg [data-a=criarGrupoDoSorteio]'))) return;
   await act().newGroup({ dataset: {} });
   if (!$('#ngRaiz')) avisouLimite = true;
   const raiz = $('#ngRaiz') as HTMLElement | null,

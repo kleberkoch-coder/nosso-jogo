@@ -8,7 +8,7 @@ import * as banco from '../nucleo/backend.js';
 const bk = (): any => (banco as any).B;
 const { op } = banco as any;
 import { S as estado, w } from '../nucleo/estado.js';
-import { cabeMaisUm, conviteDoGrupoCheio, limiteAdmins, limiteGrupos, meusAtivos } from '../nucleo/plano';
+import { cabeMaisUm, conviteDoGrupoCheio, limiteAdmins, limiteGrupos, meusAtivos, planoPronto } from '../nucleo/plano';
 import { $, toast } from '../nucleo/util.js';
 import { upMyGroup } from '../rotas';
 import { closeDlg, confirmou, dlg, openDlg } from '../ui/dialogos.js';
@@ -31,9 +31,10 @@ function abrirPlanos(motivo?: string) {
     () => toast(tx('comum.naoCarregouTitulo') + '. ' + tx('comum.naoCarregou'))
   );
 }
-/* Plano cheio de grupos ativos: explica e mostra os planos (no lugar de abrir o formulário). */
+/* Plano cheio de grupos ativos: explica e mostra os planos (no lugar de abrir o formulário).
+   KAN-328: com a conta ou os planos ainda chegando, não barra (pareceria Grátis); as regras do Firebase conferem. */
 export function avisoLimiteGrupos(): boolean {
-  if (cabeMaisUm()) return false;
+  if (!planoPronto() || cabeMaisUm()) return false;
   abrirPlanos(tx('plano.limiteGrupos', { grupos: tp('plano.nGrupos', limiteGrupos() as number) }));
   return true;
 }

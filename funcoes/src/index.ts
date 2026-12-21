@@ -1,7 +1,7 @@
 /* Funções do servidor do Nosso Jogo (Cloud Functions do Firebase, plano Blaze). Primeira: avisos no celular dos
    administradores (KAN-242, pelada-v116). A lógica fica em logica.ts; aqui só se liga ao Firebase.
-   Teto de gasto: no máximo 10 cópias de cada função ao mesmo tempo, 256 MB, e limites de avisos por grupo e por mês
-   (logica.ts, KAN-275).
+   Teto de gasto: no máximo 10 cópias de cada função ao mesmo tempo (30 para a resposta pelo link, KAN-312), 256 MB, e
+   limites de avisos por grupo e por mês (logica.ts, KAN-275).
    Montado por funcoes/montar.mjs e publicado pela automação "Publicar as funções" no Merge. */
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
@@ -10,7 +10,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { REGIAO } from './config';
-import { aoResponder, registrarFalha, verificarAvisos, type Db, type Enviar } from './logica';
+import { MAX_RESPOSTA, aoResponder, registrarFalha, verificarAvisos, type Db, type Enviar } from './logica';
 
 initializeApp();
 /* KAN-275: até 10 cópias (cada uma atende um aviso por vez com 256 MB); a rotina de 15 min tem 120 s. */
@@ -67,13 +67,17 @@ const comFalha = async (nome: string, gid: string, f: () => Promise<unknown>) =>
   }
 };
 
-export const avisoResposta = onDocumentWritten('grupos/{gid}/rodadas/{rid}/presencas/{pid}', ev =>
-  comFalha('avisoResposta', ev.params.gid, async () => {
-    const antes = ev.data?.before?.data(),
-      depois = ev.data?.after?.data();
-    const r = await aoResponder(db(), ev.params as { gid: string; rid: string; pid: string }, antes, depois, enviar);
-    if (r.startsWith('enviados')) console.log('Avisos de resposta', ev.params.gid, r);
-  })
+/* KAN-312: a resposta pelo link tem picos (quarta à noite, muitos grupos ao mesmo tempo): até 30 cópias. O custo só
+   aparece se elas forem usadas; as outras funções continuam com 10. */
+export const avisoResposta = onDocumentWritten(
+  { document: 'grupos/{gid}/rodadas/{rid}/presencas/{pid}', maxInstances: MAX_RESPOSTA },
+  ev =>
+    comFalha('avisoResposta', ev.params.gid, async () => {
+      const antes = ev.data?.before?.data(),
+        depois = ev.data?.after?.data();
+      const r = await aoResponder(db(), ev.params as { gid: string; rid: string; pid: string }, antes, depois, enviar);
+      if (r.startsWith('enviados')) console.log('Avisos de resposta', ev.params.gid, r);
+    })
 );
 
 export const avisoFaltas = onSchedule(

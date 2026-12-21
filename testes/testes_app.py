@@ -5640,16 +5640,42 @@ with sync_playwright() as pw:
         p114.click('#ngDoSorteio [data-a=descartarSorteio]'); p114.wait_for_timeout(600)
         ds114 = p114.evaluate("[!!localStorage.getItem('nj-sorteio-rapido'), document.getElementById('dlg').open]")
         ok(ds114 == [False, False] and 'Sorteio descartado.' in p114.inner_text('#toast'), f'CT-KAN-245-09: "Descartar o sorteio" apaga o sorteio guardado e fecha o "Novo grupo" ({ds114})')
-        # Conta já logada: "Salvar como meu grupo" abre o "Novo grupo" direto e cria o grupo com o sorteio
-        p114.goto(URL + '#/sortear'); p114.wait_for_selector('#srPasso1', timeout=15000)
-        p114.select_option('#srEsporte', 'society'); p114.fill('#srPorTime', '5'); p114.fill('#srNomes', LISTA114)
-        p114.click('[data-a=srLer]'); p114.wait_for_selector('#srPasso2', timeout=5000)
-        p114.click('[data-a=srSortear]'); p114.wait_for_selector('#srTimes', timeout=5000)
-        p114.click('[data-a=srSalvar]'); p114.wait_for_selector('#ngDoSorteio', timeout=15000)
+        # Conta já logada: "Salvar como meu grupo" abre o "Novo grupo" direto e cria o grupo com o sorteio.
+        # KAN-328: a conta está em teste do Plano A (cabe mais um grupo); a janela Planos não pode aparecer nem por um instante.
+        CONTA114 = 'contas/u-v114testecom'
+        p114.goto(URL + '#/sortear')
+        p114.evaluate(PUT, {CONTA114: {**(p114.evaluate(LER, CONTA114) or {}), 'plano': 'A', 'planoAte': int(time.time() * 1000) + 7 * 86400000}})
+        p114.reload(); p114.wait_for_selector('#srPasso1', timeout=15000)
+        def sortear114():
+            p114.select_option('#srEsporte', 'society'); p114.fill('#srPorTime', '5'); p114.fill('#srNomes', LISTA114)
+            p114.click('[data-a=srLer]'); p114.wait_for_selector('#srPasso2', timeout=5000)
+            p114.click('[data-a=srSortear]'); p114.wait_for_selector('#srTimes', timeout=5000)
+            p114.evaluate("window.__planosVisto=false;new MutationObserver(()=>{if(document.getElementById('planosRaiz'))window.__planosVisto=true}).observe(document.body,{childList:true,subtree:true})")
+            p114.click('[data-a=srSalvar]')
+        sortear114(); p114.wait_for_selector('#ngDoSorteio', timeout=15000); p114.wait_for_timeout(800)
+        pl328 = p114.evaluate("[window.__planosVisto, !!document.getElementById('ngDoSorteio'), !!document.getElementById('planosRaiz')]")
+        ok(pl328 == [False, True, False], f'CT-KAN-328-01: no teste do Plano A com 1 grupo ativo, "Salvar como meu grupo" abre o "Novo grupo" e a janela Planos não aparece nem por um instante ({pl328})')
         p114.fill('#ngn', 'Segundo Grupo'); p114.click('#dlg [data-a=criarGrupoDoSorteio]')
         p114.wait_for_function("location.hash.startsWith('#/g/')", timeout=15000); p114.wait_for_timeout(4000)
         lg114 = p114.evaluate("[Object.keys(S.jog).length, !!localStorage.getItem('nj-sorteio-rapido'), S.app && S.app.name]")
         ok(lg114 == [13, False, 'Segundo Grupo'], f'CT-KAN-245-09: com a conta já aberta, "Salvar como meu grupo" vai direto ao "Novo grupo" e o grupo nasce com o sorteio ({lg114})')
+        # CT-KAN-328-02: recarrega e confere; sai, entra e confere (o grupo novo e o primeiro continuam, com os 13 jogadores)
+        p114.reload(); p114.wait_for_timeout(2500)
+        rc328 = p114.evaluate("[Object.keys(S.jog).length, S.app && S.app.name, Object.values((S.me||{}).grupos||{}).filter(g=>g.role==='owner'&&g.ativo!==false).length]")
+        sair(p114); p114.wait_for_timeout(800)
+        abrir_entrada(p114, 'entrar'); p114.fill('#le', 'v114' + '@teste.com'); p114.fill('#lp', 'Jogo@2026'); p114.keyboard.press('Enter')
+        p114.wait_for_function("window.S && S.me && S.me.grupos && Object.keys(S.me.grupos).length >= 2", timeout=15000); p114.wait_for_timeout(1500)
+        ng328 = p114.evaluate("Object.values(S.me.grupos).map(g=>g.name).sort()")
+        ok(rc328 == [13, 'Segundo Grupo', 2] and 'Segundo Grupo' in ng328 and 'Turma do Sorteio' in ng328,
+           f'CT-KAN-328-02: o grupo nascido do sorteio continua depois de recarregar e de sair e entrar, ao lado do primeiro ({rc328}, {ng328})')
+        # CT-KAN-328-04: no Grátis (1 grupo ativo permitido), "Salvar como meu grupo" continua abrindo a janela Planos
+        p114.goto(URL + '#/sortear')
+        p114.evaluate(PUT, {CONTA114: {k: v for k, v in (p114.evaluate(LER, CONTA114) or {}).items() if k not in ('plano', 'planoAte')},
+                            'sistema/planos': {'transicaoAte': 1}})  # sem a transição dos planos (KAN-309): Grátis de verdade
+        p114.reload(); p114.wait_for_selector('#srPasso1', timeout=15000)
+        sortear114(); p114.wait_for_selector('#planosRaiz', timeout=15000); p114.wait_for_timeout(500)
+        gr328 = p114.evaluate("[!!document.getElementById('ngDoSorteio'), document.getElementById('planosRaiz').textContent.includes('Grátis'), !!localStorage.getItem('nj-sorteio-rapido')]")
+        ok(gr328 == [False, True, True], f'CT-KAN-328-04: no Grátis com grupo ativo, abre a janela Planos e o sorteio continua guardado ({gr328})')
         p114.evaluate("localStorage.removeItem('nj-sorteio-rapido')")
         ctx114.close()
         # Tela de entrar e English (visitante)

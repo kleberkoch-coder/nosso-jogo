@@ -277,3 +277,13 @@ test('KAN-204: a lista certa tem os convidados que existem, na ordem de entrada,
   assert.equal(mesmaLista(['a', 'c', 'b'], l), false);
   assert.equal(mesmaLista(undefined, []), false);
 });
+
+test('KAN-328: o plano só é conhecido com a conta e a configuração dos planos carregadas', async () => {
+  const { planoConhecido } = await import('../../src/dominio/planos.ts');
+  assert.equal(planoConhecido({ conta: true, planosCfg: true, me: true }), true);
+  assert.equal(planoConhecido({ conta: true, me: true }), false);
+  assert.equal(planoConhecido({ planosCfg: true, me: true }), false);
+  assert.equal(planoConhecido({}), false);
+  assert.equal(planoConhecido(null), false);
+  assert.equal(planoConhecido(undefined), false);
+});

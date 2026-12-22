@@ -329,21 +329,24 @@ service cloud.firestore {
     // KAN-307 (pelada-v135): as regras do Storage usam o espelho (limite de convidados e fundo dos cards), então ele
     // tem de bater com o plano de verdade do organizador: "A" só com o Plano A em vigor (pago, teste ou transição) e
     // "B" só com o Plano B pago, e a validade não passa da real. "gratis" (ou sem plano) sempre pode.
-    function fimDoPlanoA(c) {
-      let teste = c.get('teste', null) is int ? c.get('teste', 0) + 1209600000 : 0;
-      let pagoAte = pagoContratado(c) && c.get('planoAte', null) is int ? c.get('planoAte', 0) : 0;
-      let t = transicaoAte();
-      let maior = teste > t ? teste : t;
-      return pagoAte > maior ? pagoAte : maior;
+    // Poucas expressões: a regra de atualização do grupo já é longa (o Firebase avalia no máximo 1.000 por pedido).
+    function espelhoB(pl, c) {
+      let ate = pl.get('ate', null);
+      return pagoContratado(c) && c.get('plano', '') == 'B'
+        && (c.get('planoAte', null) == null || (ate is int && ate <= c.get('planoAte', 0)));
+    }
+    function espelhoA(pl, c) {
+      let ate = pl.get('ate', null);
+      let pagoC = pagoContratado(c);
+      let fimTeste = c.get('teste', null) is int ? c.get('teste', 0) + 1209600000 : 0;
+      let trans = transicaoAte();
+      let fimPago = pagoC && c.get('planoAte', null) is int ? c.get('planoAte', 0) : 0;
+      let fimA = fimTeste > trans ? (fimTeste > fimPago ? fimTeste : fimPago) : (trans > fimPago ? trans : fimPago);
+      return (pagoC && c.get('planoAte', null) == null) || (agoraMs() < fimA && ate is int && ate <= fimA);
     }
     function espelhoReal(pl, uid) {
-      let c = fichaConta(uid);
-      let semFim = pagoContratado(c) && c.get('planoAte', null) == null;
-      let ate = pl.get('ate', null);
-      return pl.get('id', 'gratis') == 'gratis'
-        || (pl.get('id', '') == 'B' && pagoContratado(c) && c.get('plano', '') == 'B'
-            && (semFim || (ate is int && ate <= c.get('planoAte', 0))))
-        || (pl.get('id', '') == 'A' && planoPago(uid) && (semFim || (ate is int && ate <= fimDoPlanoA(c))));
+      let id = pl.get('id', 'gratis');
+      return id == 'gratis' || (id == 'B' && espelhoB(pl, fichaConta(uid))) || (id == 'A' && espelhoA(pl, fichaConta(uid)));
     }
     function espelhoOk(uid) {
       return !('pl' in request.resource.data) || (request.resource.data.pl is map

@@ -311,3 +311,8 @@ export function mudancaAtual(
   return { plano: (c && c.plano) || 'gratis', ate: c && typeof c.planoAte === 'number' ? c.planoAte : null, motivo };
 }
 export const mesmaMudanca = (a: Mudanca, b: Mudanca) => a.plano === b.plano && a.ate === b.ate && a.motivo === b.motivo;
+
+/* KAN-328: o plano da conta só é conhecido depois que a ficha da conta e a configuração dos planos chegaram. Antes
+   disso, a conta parece Grátis; quem confere o limite de grupos espera (as regras do Firebase decidem de verdade). */
+export const planoConhecido = (loaded: Record<string, boolean | undefined> | null | undefined): boolean =>
+  !!(loaded && loaded.conta && loaded.planosCfg);

@@ -2,12 +2,14 @@
    "funcoes" depois de avisos.test.mjs (--test-concurrency=1). Mede:
    - a rotina de 15 minutos com 1.000 grupos com aviso ligado: tempo e quantos grupos avaliou;
    - 50 respostas pelo link em 10 s no mesmo grupo: todos os avisos saem, sem erro de transação, e quantas leituras
-     cada resposta faz.
+     cada resposta faz;
+   - KAN-312: o mês de 1.000 grupos cabe no teto, 200 respostas em 1 minuto em 20 grupos (tempo máximo de cada uma) e o
+     erro de uma resposta guardada indo para o banco de falhas.
    O resultado vai para a saída (linha "Carga das funções: …"), que a tarefa mostra no resumo. */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { aoResponder, verificarAvisos } from '../../funcoes/src/logica.ts';
+import { LIMITE_MES, MAX_RESPOSTA, aoResponder, verificarAvisos } from '../../funcoes/src/logica.ts';
 
 const req = createRequire(new URL('../../funcoes/package.json', import.meta.url));
 const { initializeApp, getApps } = req('firebase-admin/app');
@@ -145,4 +147,97 @@ test('CT-KAN-279-04: troca barrada pelo freio termina sem ler administradores ne
   );
   console.log(`Carga das funções: troca barrada pelo freio com ${n.leituras} leituras`);
   assert.ok(n.leituras <= 2, `leituras: ${n.leituras}`);
+});
+
+test('CT-KAN-312-01: o mês de 1.000 grupos com aviso ligado cabe no teto (premissas da D63)', () => {
+  /* D63: ~260 respostas pelo link por grupo no mês, até 2 celulares de administradores por grupo (pior caso, sem
+     descontar o freio de 10 minutos), mais ~4 avisos de "faltam pessoas" e ~2 aniversários por mês, também em 2
+     celulares. */
+  const grupos = 1000,
+    celulares = 2,
+    porGrupo = (260 + 4 + 2) * celulares,
+    mes = grupos * porGrupo;
+  console.log(`Carga das funções: mês simulado de ${grupos} grupos = ${mes} avisos; teto ${LIMITE_MES}`);
+  assert.ok(mes < LIMITE_MES, `${mes} avisos passariam do teto de ${LIMITE_MES}`);
+  assert.ok(MAX_RESPOSTA >= 30, `cópias da resposta pelo link: ${MAX_RESPOSTA}`);
+});
+
+test('CT-KAN-312-02: 200 respostas em 1 minuto, em 20 grupos: todos os avisos saem e o tempo máximo fica anotado', async () => {
+  const G = 20,
+    R = 200;
+  for (let g = 0; g < G; g++) {
+    const gid = 'pico' + g,
+      dono = 'donoPico' + g;
+    await db.doc('grupos/' + gid).set({ name: 'Pico ' + g, owner: dono, cfg: {} });
+    await db.doc('grupos/' + gid + '/membros/' + dono).set({ uid: dono, role: 'owner' });
+    await db.doc('avisos/' + gid + '_' + dono).set({ gid, uid: dono, ligado: true });
+    await db.doc('usuarios/' + dono + '/aparelhos/cel').set({ token: 'token-pico-' + g, lang: 'pt-BR' });
+    await db.doc('grupos/' + gid + '/rodadas/rp').set({ date: '2027-07-07', time: '20:00' });
+  }
+  const enviados = [],
+    tempos = [],
+    erros = [];
+  const enviar = async ms => (enviados.push(...ms), ms.map(() => 'ok'));
+  const t0 = Date.now();
+  await Promise.all(
+    Array.from({ length: R }, async (_, i) => {
+      await sleep(i * 300); // 200 em 60 s
+      const gid = 'pico' + (i % G),
+        pid = 'p' + i,
+        ini = Date.now();
+      try {
+        const r = await aoResponder(
+          contador(db).db,
+          { gid, rid: 'rp', pid },
+          null,
+          { s: 'in', by: 'anonPico' + i, nome: 'Jog ' + i },
+          enviar,
+          Date.UTC(2027, 6, 7, 22)
+        );
+        if (r !== 'enviados:1') erros.push(gid + '/' + pid + ': ' + r);
+      } catch (e) {
+        erros.push(String(e && e.message));
+      }
+      tempos.push(Date.now() - ini);
+    })
+  );
+  const s = (Date.now() - t0) / 1000,
+    max = Math.max(...tempos);
+  console.log(
+    `Carga das funções: ${R} respostas em ${G} grupos em ${s.toFixed(1)} s, ${enviados.length} avisos, tempo máximo ${max} ms por resposta`
+  );
+  assert.deepEqual(erros, []);
+  assert.equal(enviados.length, R);
+});
+
+test('CT-KAN-312-03: erro ao mandar uma resposta guardada pelo freio vai para o banco de falhas (tipo Aviso)', async () => {
+  const agora = Date.UTC(2027, 6, 8, 12);
+  await db.doc('avisosEnviados/quebrado_rq_pq').set({
+    gid: 'quebrado',
+    rid: 'rq',
+    pid: 'pq',
+    nome: 'Jog Q',
+    t: agora - 20 * 60 * 1000,
+    s: 'in',
+    ps: 'out',
+    pend: true,
+  });
+  /* O grupo não pode ser lido (como um erro do banco no meio da rotina). */
+  const quebrado = {
+    somar: n => FieldValue.increment(n),
+    collection: p => db.collection(p),
+    runTransaction: f => db.runTransaction(f),
+    doc: p => {
+      const r = db.doc(p);
+      if (p !== 'grupos/quebrado') return r;
+      return { id: r.id, set: (d, o) => r.set(d, o), get: async () => Promise.reject(new Error('banco indisponível')) };
+    },
+  };
+  const r = await verificarAvisos(quebrado, async ms => ms.map(() => 'ok'), agora, { faltas: false, niver: false });
+  assert.equal(r.guardadas.includes('quebrado/rq/pq'), false);
+  const f = (await db.collection('falhas').where('g', '==', 'quebrado').get()).docs.map(d => d.data());
+  assert.equal(f.length, 1, `falhas: ${JSON.stringify(f)}`);
+  assert.equal(f[0].t, 'aviso');
+  assert.match(f[0].m, /resposta guardada: banco indisponível/);
+  assert.equal(JSON.stringify(f[0]).includes('Jog Q'), false, 'sem nada pessoal (nome do jogador)');
 });

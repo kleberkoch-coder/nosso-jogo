@@ -71,8 +71,13 @@ export type Enviar = (ms: Mensagem[]) => Promise<Resultado[]>;
    - por grupo e por dia: 300 avisos (um grupo grande, com 30 respostas e trocas e 3 administradores, fica bem abaixo);
    - para todos, por mês: 200 mil (cerca de 400 grupos com aviso), dividido em PARTES contadores. */
 export const LIMITE_GRUPO_DIA = 300;
-export const LIMITE_MES = 200000;
+/* KAN-312: 600 mil por mês cabem 1.000 grupos com aviso ligado no uso normal (premissas da D63: ~260 respostas por grupo
+   no mês, até 2 celulares, mais "faltam pessoas" e aniversários, dá ~530 mil). Último recurso contra gasto; continua
+   dentro da franquia de 2 milhões de chamadas de função por mês. */
+export const LIMITE_MES = 600000;
 export const PARTES = 10;
+/* KAN-312: cópias da função da resposta pelo link ao mesmo tempo (as outras têm 10). */
+export const MAX_RESPOSTA = 30;
 
 /* elenco: o administrador pode ver a data de nascimento (KAN-278): o organizador, quem é de antes das permissões (sem
    perm gravada) ou quem tem a permissão de Elenco. A mesma conta de temPerm nas regras do Firebase. */
@@ -353,7 +358,15 @@ async function respostasGuardadas(db: Db, enviar: Enviar, agora: number): Promis
       await avisarResposta(db, ids, g!, tipo, String(x.nome || ''), enviar, agora);
       feitos.push(ids.gid + '/' + ids.rid + '/' + ids.pid);
     } catch (e) {
+      /* KAN-312: o erro vai também para o banco de falhas (o Portal mostra, tipo Aviso), não só para o console. */
       console.error('Avisos: resposta guardada', ids, e);
+      await registrarFalha(
+        db,
+        'Erro ao mandar uma resposta guardada: ' + String((e as Error)?.message || e),
+        ids.gid,
+        1,
+        agora
+      );
     }
   }
   return feitos;
@@ -515,6 +528,7 @@ export async function verificarAvisos(
       r.guardadas = await respostasGuardadas(db, enviar, agora);
     } catch (e) {
       console.error('Avisos: respostas guardadas', e);
+      await registrarFalha(db, 'Erro nas respostas guardadas: ' + String((e as Error)?.message || e), '', 1, agora);
     }
   if (r.cortada)
     await registrarFalha(

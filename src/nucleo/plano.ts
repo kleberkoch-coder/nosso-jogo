@@ -13,6 +13,7 @@ import {
   gruposAcima,
   limiteDeGrupos,
   mesmoEspelho,
+  planoConhecido,
   situacao,
   situacaoDoEspelho,
   temRecurso,
@@ -32,6 +33,21 @@ const cat = () => catalogo(st().planosCfg);
 export function minhaSituacao(): Situacao {
   const S = st();
   return situacao(S.conta, cat(), Date.now(), transicaoAte(S.planosCfg));
+}
+/* KAN-328: a conta e a configuração dos planos já chegaram? Antes disso, minhaSituacao() diz Grátis. */
+export const planoPronto = (): boolean => planoConhecido(st().loaded);
+/* Espera a conta e os planos chegarem (até 15 s, sinal fraco); diz se chegaram. */
+export function esperarPlano(ms = 15000): Promise<boolean> {
+  if (planoPronto()) return Promise.resolve(true);
+  return new Promise(ok => {
+    const fim = Date.now() + ms,
+      t = setInterval(() => {
+        if (planoPronto() || Date.now() > fim) {
+          clearInterval(t);
+          ok(planoPronto());
+        }
+      }, 100);
+  });
 }
 /* Plano do grupo aberto: o do organizador. */
 export function situacaoDoGrupo(): Situacao {

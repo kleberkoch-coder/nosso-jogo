@@ -567,6 +567,30 @@ describe('uso do app por dia (KAN-313, pelada-v132)', () => {
     );
     await assertFails(setDoc(doc(db.anon(), 'uso/x'), uso(), { merge: true }), 'identificador solto');
   });
+  test('CT-KAN-323-01 a 04: grupos do registro de uso só com até 20 identificadores curtos', async () => {
+    await assertFails(
+      setDoc(doc(db.anon(), id('anon1')), uso({ grupos: ['g'.repeat(65)] }), { merge: true }),
+      'identificador com 65 letras'
+    );
+    await assertFails(
+      setDoc(doc(db.anon(), id('anon1')), uso({ grupos: [{ a: 1 }] }), { merge: true }),
+      'item que não é texto'
+    );
+    await assertFails(
+      setDoc(doc(db.anon(), id('anon1')), uso({ grupos: ['g<b>'] }), { merge: true }),
+      'caractere fora do identificador'
+    );
+    const muitos = Array.from({ length: 21 }, (_, i) => 'g' + i);
+    await assertFails(setDoc(doc(db.anon(), id('anon1')), uso({ grupos: muitos }), { merge: true }), '21 grupos');
+    await assertSucceeds(
+      setDoc(doc(db.anon(), id('anon1')), uso({ grupos: muitos.slice(0, 20) }), { merge: true }),
+      '20 grupos de identificador normal'
+    );
+    await assertSucceeds(
+      setDoc(doc(db.anon(), id('anon1')), uso({ grupos: ['a'.repeat(64)] }), { merge: true }),
+      'identificador de 64 letras'
+    );
+  });
   test('CT-KAN-313-07: só o portal lê e apaga', async () => {
     await assertSucceeds(setDoc(doc(db.anon(), id('anon1')), uso(), { merge: true }));
     await assertFails(getDoc(doc(db.anon(), id('anon1'))));
@@ -1305,6 +1329,43 @@ describe('planos no app (KAN-119)', () => {
   test('espelho do plano no grupo: só o formato conhecido', async () => {
     await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: 1, o: 'teste', t: true } }));
     await assertFails(updateDoc(doc(db.dono(), G), { pl: { id: 'A', dono: 'x' } }));
+  });
+  test('CT-KAN-307-01: no Grátis, o organizador não grava um espelho de Plano A ou B; Grátis continua', async () => {
+    await fimDaTransicao();
+    await assertFails(updateDoc(doc(db.dono(), G), { pl: { id: 'B', ate: null, o: 'pago', t: false } }), 'B sem pagar');
+    await assertFails(updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: null, o: 'pago', t: false } }), 'A sem pagar');
+    await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'gratis', ate: null, o: 'gratis', t: false } }));
+  });
+  test('CT-KAN-307-02: no Plano A pago, o espelho B é recusado e o A com a validade real é aceito', async () => {
+    await fimDaTransicao();
+    const ate = Date.now() + 30 * 864e5;
+    await conta('dono', { plano: 'A', planoAte: ate });
+    await assertFails(updateDoc(doc(db.dono(), G), { pl: { id: 'B', ate, o: 'pago', t: false } }), 'B com o Plano A');
+    await assertFails(
+      updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: ate + 864e5, o: 'pago', t: false } }),
+      'validade maior que a real'
+    );
+    await assertFails(
+      updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: null, o: 'pago', t: false } }),
+      'sem validade'
+    );
+    await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate, o: 'pago', t: false } }));
+  });
+  test('CT-KAN-307-05: Plano B pago e teste do Plano A gravam o espelho de verdade; convidado com Configurações também não falsifica', async () => {
+    await fimDaTransicao();
+    await conta('dono', { plano: 'B' });
+    await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'B', ate: null, o: 'pago', t: false } }));
+    const inicio = Date.now() - 864e5,
+      fim = inicio + 14 * 864e5;
+    await conta('dono', { teste: inicio });
+    await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: fim, o: 'teste', t: true } }));
+    await assertFails(
+      updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: fim + 1, o: 'teste', t: true } }),
+      'validade maior que o fim do teste'
+    );
+    await assertFails(updateDoc(doc(db.adm(), G), { pl: { id: 'B', ate: null, o: 'pago', t: false } }), 'convidado');
+    // Mudar outra coisa do grupo com o espelho igual ao gravado continua valendo.
+    await assertSucceeds(updateDoc(doc(db.dono(), G), { 'cfg.place': 'Quadra C' }));
   });
 });
 

@@ -1,7 +1,8 @@
 /* Ponto de partida do Portal do Nosso Jogo (site separado, KAN-116). Usa o mesmo Firebase do app,
    mas nenhuma tela do app dos clientes: só o login com o Google e a lista de clientes. */
 import '../estilos/app.css';
-import { FirebaseBackend, LocalBackend } from '../nucleo/backend.js';
+import { FirebaseBackend } from '../nucleo/backend.js';
+import { LocalBackend } from '../nucleo/backend-demo';
 import { ligar } from './tela';
 
 function loadScript(src) {

@@ -7,7 +7,7 @@ import { antesDoLote } from './nucleo/estado';
 import { avisarParte } from './nucleo/carga';
 import { comEspelho } from './dominio/resumo-publico';
 import { acoes as grupo } from './acoes/grupo';
-import { acoes as rodada } from './acoes/rodada.js';
+import { acoes as rodada } from './acoes/rodada';
 import { acoes as avulsos } from './acoes/avulsos';
 import { acoes as jogadores } from './acoes/jogadores';
 import { acoes as recalcular } from './acoes/recalcular';
@@ -23,7 +23,7 @@ import { main, toast } from './nucleo/util.js';
 import { changed } from './ui/render.js';
 
 /* KAN-217: a tela do convite para administrar baixa só quando alguém abre um convite. */
-let convite = null;
+let convite: typeof import('./telas/Convite') | null = null;
 export function renderInvite() {
   if (convite) return convite.renderInvite();
   const d = document.createElement('div');
@@ -86,23 +86,24 @@ renovarDepois();
 
 /* Abas sob demanda (KAN-180): Caixa, Histórico, Votação e Ranking baixam na primeira vez que a aba é aberta, como a Partida.
    Cada uma traz a tela (ver, e montar quando é componente) e as próprias ações, que entram no ACT. */
-const ABAS = {
+type Aba = { ACOES: Record<string, unknown> } & Record<string, any>;
+const ABAS: Record<string, () => Promise<Aba>> = {
   caixa: () => import('./abas/caixa'),
   historico: () => import('./abas/historico'),
   votacao: () => import('./abas/votacao'),
   ranking: () => import('./abas/ranking'),
   grupo: () => import('./abas/grupo'),
 };
-const abas = {},
-  baixandoAba = {};
-export const abaSobDemanda = k => k in ABAS;
-export const abaPronta = k => abas[k] || null;
-export function carregarAba(k) {
+const abas: Record<string, Aba> = {},
+  baixandoAba: Record<string, Promise<Aba>> = {};
+export const abaSobDemanda = (k: string) => k in ABAS;
+export const abaPronta = (k: string) => abas[k] || null;
+export function carregarAba(k: string): Promise<Aba> {
   return (
     baixandoAba[k] ||
-    (baixandoAba[k] = ABAS[k]()
+    (baixandoAba[k] = ABAS[k]!()
       .then(m => {
-        Object.assign(ACT, m.ACOES);
+        Object.assign(ACT as object, m.ACOES);
         abas[k] = m;
         return m;
       })
@@ -115,15 +116,15 @@ export function carregarAba(k) {
 }
 
 /* Aba Partida sob demanda (KAN-175): baixa na primeira vez que a aba é aberta; as ações entram no ACT. */
-let partida = null,
-  baixandoPartida = null;
+let partida: typeof import('./partida') | null = null,
+  baixandoPartida: Promise<typeof import('./partida')> | null = null;
 export const partidaPronta = () => partida;
 export function carregarPartida() {
   return (
     baixandoPartida ||
     (baixandoPartida = import('./partida')
       .then(m => {
-        Object.assign(ACT, m.ACOES);
+        Object.assign(ACT as object, m.ACOES);
         partida = m;
         return m;
       })

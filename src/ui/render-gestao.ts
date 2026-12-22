@@ -1,11 +1,11 @@
 /* Desenho da página inicial e da gestão do grupo (abas, avisos de grupo bloqueado, só vê e inativo, sem acesso e grupo
-   não encontrado). Saiu de ui/render.js (KAN-274, pelada-v119) para vir com a parte de gestão (src/admin.js): o link do
+   não encontrado). Saiu de ui/render.js (KAN-274, pelada-v119) para vir com a parte de gestão (src/admin.ts): o link do
    jogador não baixa nada disto. ui/render.js chama renderGestao com os ajudantes dele (el, lugar, baixar…). */
 import { fdia, gname, grpAtivo, grpBloq, curRodada, isAdmin, isOwnerMe, posso, soVer } from '../dominio/grupo.js';
 import { sport, sportName } from '../dominio/esportes.js';
 import { hora } from '../dominio/rodadas.js';
 import { tx } from '../i18n/index.js';
-import { adm } from '../nucleo/carga-admin.js';
+import { adm } from '../nucleo/carga-admin';
 import { S } from '../nucleo/estado.js';
 import { $, fdate, main } from '../nucleo/util.js';
 import { ensurePres, ensureVotos } from '../rotas';
@@ -86,7 +86,7 @@ export function renderGestao(u: U) {
   abasNoLugar();
   ensurePres();
   ensureVotos();
-  /* KAN-262: a carga das abas vem com a gestão (src/admin.js). */
+  /* KAN-262: a carga das abas vem com a gestão (src/admin.ts). */
   if (A) A.ensureExtras();
   /* Abas sob demanda (KAN-180): enquanto a parte não chegou, um lugar para o "Carregando…". */
   const aba = (k: string) => (travada(k) ? A.vCadeado() : A.abaPronta(k) ? A.abaPronta(k).ver() : 'abaRaiz');

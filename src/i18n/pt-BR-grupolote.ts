@@ -1,4 +1,4 @@
-/* Textos das ações de grupo e de administradores (acoes/grupo-lote.js), em português do Brasil.
+/* Textos das ações de grupo e de administradores (acoes/grupo-lote), em português do Brasil.
    Chegam junto com elas, na primeira vez que uma é usada (D35, v84). */
 export default {
   'admgrupo.novo': 'Novo grupo',

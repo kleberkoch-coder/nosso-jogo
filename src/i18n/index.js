@@ -30,7 +30,7 @@ function tc(nome) {
   const d = DIC[LOCAL];
   return (d && d['cat.' + nome]) || nome;
 }
-/* Textos que chegam depois (ex.: os da gestão, com src/admin.js). Sem trocar os que já existem. */
+/* Textos que chegam depois (ex.: os da gestão, com src/admin.ts). Sem trocar os que já existem. */
 function juntarTextos(textos) {
   for (const [k, v] of Object.entries(textos)) if (!(k in ptBR)) ptBR[k] = v;
 }

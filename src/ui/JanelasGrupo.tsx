@@ -1,5 +1,5 @@
 /* Janelas das ações de grupo (KAN-218, v84): país da conta, Novo/Editar grupo, Nova posição, Duplicar grupo,
-   Seus grupos e Permissões. Componentes; antes eram montadas como texto em acoes/grupo-lote.js, com quem baixam.
+   Seus grupos e Permissões. Componentes; antes eram montadas como texto em acoes/grupo-lote, com quem baixam.
    Os mesmos ids e data-a de antes, que as ações e os testes leem. */
 import { SPORTS } from '../dominio/esportes.js';
 import { PERMISSOES } from '../dominio/permissoes';

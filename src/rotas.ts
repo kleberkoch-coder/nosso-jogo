@@ -3,19 +3,19 @@
 import { ACT } from './acoes.js';
 import { tx } from './i18n/index.js';
 import * as banco from './nucleo/backend.js';
-import { adm, carregarAdmin } from './nucleo/carga-admin.js';
+import { adm, carregarAdmin } from './nucleo/carga-admin';
 import { S, dropAll, sub, subQ, subRaw } from './nucleo/estado';
 import type { Rota } from './nucleo/tipos';
 import { $, toast } from './nucleo/util.js';
 import { closeDlgNow, dlg } from './ui/dialogos.js';
 import { render } from './ui/render.js';
-import { cargaLinkAvaliacao } from './carga/avaliacao';
 import { aplicarRegiao, gravarPaisConta, registrarAcesso, syncName, upMyGroup } from './carga/conta';
 import { Q_PROX, dia, ensurePres, resolveNext, subExtra, subLimAv, subLimCfg } from './carga/rodada';
-import { cargaLinkVotacao, ensureVotos } from './carga/votacao';
+import { ensureVotos } from './carga/votacao';
 import { idiomaDaConta } from './nucleo/idioma';
+import { avisarParte } from './nucleo/carga';
 
-/* O que a parte de gestão (src/admin.js) oferece às rotas (KAN-262). */
+/* O que a parte de gestão (src/admin.ts) oferece às rotas (KAN-262). */
 type Gestao = {
   startData: () => void;
   syncPerm: () => void;
@@ -101,6 +101,11 @@ const LIMPO = () => ({
   vid: null,
   live: null,
 });
+/* KAN-310: a carga do link da votação ou da avaliação que não baixou avisa e vira registro de falha ("parte"). */
+const avisarParteLink = (e: unknown) => {
+  avisarParte('carga-link', e);
+  toast(tx('comum.naoCarregouTitulo') + '. ' + tx('comum.naoCarregou'));
+};
 const publico = (n: string) => n === 'r' || n === 'v' || n === 'a';
 
 /* Conta logada: "Meus grupos" (abre o único grupo, ou o "Novo grupo" para quem não tem nenhum) e o plano. */
@@ -227,10 +232,13 @@ function setupRoute() {
     cargaLinkRodada(R);
   } else if (R.n === 'v') {
     anon();
-    cargaLinkVotacao(R.id as string);
+    /* KAN-310: a carga dos links da votação e da avaliação baixa só neles. */
+    const vid = R.id as string;
+    import('./carga/link-votacao').then(m => S.route.n === 'v' && m.cargaLinkVotacao(vid), avisarParteLink);
   } else if (R.n === 'a') {
     anon();
-    cargaLinkAvaliacao(R.id as string);
+    const aid = R.id as string;
+    import('./carga/avaliacao').then(m => S.route.n === 'a' && m.cargaLinkAvaliacao(aid), avisarParteLink);
   } else if ((R.n === 'admin' || R.n === 'inv') && logged && S.user) {
     sub('mem', 'membros/' + S.user.uid, d => {
       S.mem = d;

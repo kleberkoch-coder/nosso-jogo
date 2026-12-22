@@ -1,4 +1,4 @@
-import { B, FirebaseBackend, LocalBackend, setB, wrapBackend } from './nucleo/backend.js';
+import { B, FirebaseBackend, setB, wrapBackend } from './nucleo/backend.js';
 import { S } from './nucleo/estado.js';
 import { $, main, toast } from './nucleo/util.js';
 import { isStandalone } from './pwa.js';
@@ -60,7 +60,11 @@ async function boot() {
       main.replaceChildren(p);
       return;
     }
-  } else setB(wrapBackend(LocalBackend()));
+  } else {
+    /* KAN-310: o banco do modo demonstração (prévia e testes) baixa só aqui; o link no ar nunca o baixa. */
+    const { LocalBackend } = await import('./nucleo/backend-demo');
+    setB(wrapBackend(LocalBackend()));
+  }
   // Testes (KAN-170): o roteiro espera as gravações chegarem ao banco antes de recarregar a página.
   if (window.S) window.__njPendentes = ms => B.semPendencias(ms);
   try {

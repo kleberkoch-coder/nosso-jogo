@@ -13,7 +13,7 @@ const t0 = Date.now();
 const VERSAO = (/VERSION\s*=\s*'([^']+)'/.exec(fs.readFileSync('site/sw.js', 'utf8')) || [])[1];
 if (!VERSAO) throw new Error('Não achei o VERSION em site/sw.js.');
 /* Publicado (minify): módulos com divisão de código (KAN-149). O ponto de partida vai embutido no index.html;
-   o código comum vai em chunks/ e a parte de gestão (src/admin.js) só baixa quando alguém entra com conta.
+   o código comum vai em chunks/ e a parte de gestão (src/admin.ts) só baixa quando alguém entra com conta.
    Os nomes levam um código do conteúdo: versão nova = arquivo novo, sem misturar com cópia antiga guardada no celular.
    Cópia legível: um arquivo só, para os agentes lerem. */
 /* KAN-217: estilos das partes sob demanda (src/estilos/<parte>.css importados com `with { type: 'text' }`) entram
@@ -32,11 +32,11 @@ const cssComoTexto = minify => ({
    cada pedaço a mais custa cabeçalho e perde compressão. Para juntar:
    - toda parte carregada com import() importa também o que o ponto de partida (src/main.js) importa: o código do link
      fica num pedaço só (mais o que vai embutido no index.html);
-   - toda parte carregada a partir da gestão, e que o link nunca carrega, importa também src/admin.js: o código que a
+   - toda parte carregada a partir da gestão, e que o link nunca carrega, importa também src/admin.ts: o código que a
      gestão divide com as partes fica num pedaço só.
    As listas saem de uma primeira montagem (sem minificar). Os imports a mais não mudam o que roda: esses módulos já
    rodaram antes de qualquer parte abrir. */
-const ADMIN = 'src/admin.js';
+const ADMIN = 'src/admin.ts';
 const juntar = j => ({
   name: 'juntar-pedacos',
   setup(b) {
@@ -173,8 +173,12 @@ const gestao = [...pedacos.keys()].filter(c => !nucleo.includes(c));
    service worker guarda na instalação. */
 const partesLink = [];
 {
-  /* pelada-v109: a linha das partidas (ui/LinhaPartida.tsx) também, para o placar abrir sem internet. */
-  const fila3 = [...pedacos.keys()].filter(c => /^chunks\/(JanelasLink|LinhaPartida)-/.test(c));
+  /* pelada-v109: a linha das partidas (ui/LinhaPartida.tsx) também, para o placar abrir sem internet.
+     pelada-v135 (KAN-310): o banco do modo demonstração (nucleo/backend-demo.ts) e o detalhe da gravação recusada
+     (dominio/recusa.ts), que só baixam quando precisam, também ficam guardados para abrir sem internet. */
+  const fila3 = [...pedacos.keys()].filter(c =>
+    /^chunks\/(JanelasLink|LinhaPartida|backend-demo|recusa|menus-topo)-/.test(c)
+  );
   if (!fila3.length) throw new Error('Não achei a parte JanelasLink (KAN-262).');
   while (fila3.length) {
     const c = fila3.shift();

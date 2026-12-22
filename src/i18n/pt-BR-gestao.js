@@ -1,5 +1,5 @@
 /* Textos da gestão (telas e janelas de quem tem conta), em português do Brasil (KAN-159, D3).
-   Ficam fora de pt-BR.js para o link do jogador não baixá-los: chegam junto com a parte de gestão (src/admin.js).
+   Ficam fora de pt-BR.js para o link do jogador não baixá-los: chegam junto com a parte de gestão (src/admin.ts).
    A montagem confere que nenhuma parte do link público usa estes grupos de textos. */
 export default {
   /* país, moeda e fuso (KAN-162) */

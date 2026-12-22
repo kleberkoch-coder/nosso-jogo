@@ -1,5 +1,5 @@
 /* Ações da avaliação por link (KAN-214). O código delas e a janela baixam na primeira vez que uma é usada
-   (acoes/avaliacao-lote.ts e ui/AvaliacaoJanela.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.js). */
+   (acoes/avaliacao-lote.ts e ui/AvaliacaoJanela.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.ts). */
 import { tx } from '../i18n/index.js';
 import { toast } from '../nucleo/util.js';
 

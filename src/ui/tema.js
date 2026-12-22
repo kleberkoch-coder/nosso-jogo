@@ -39,30 +39,6 @@ function applyTheme() {
     b.title = themeLabel();
   });
 }
-/* Opções do menu do tema, montadas como elementos (sem HTML em texto). */
-function themeOpts() {
-  const t = getTheme(),
-    agora = tx(effTheme() === 'dark' ? 'tema.agoraEscuro' : 'tema.agoraClaro');
-  return THEMES.map(([k, ic, l]) => {
-    const b = document.createElement('button'),
-      s = document.createElement('span');
-    b.setAttribute('role', 'menuitemradio');
-    b.setAttribute('aria-checked', String(t === k));
-    b.dataset.a = 'setTheme';
-    b.dataset.v = k;
-    s.className = 'ic';
-    s.setAttribute('aria-hidden', 'true');
-    s.textContent = ic;
-    b.append(s, tx(l));
-    if (k === 'auto') {
-      const h = document.createElement('span');
-      h.className = 'hint';
-      h.textContent = agora;
-      b.append(h);
-    }
-    return b;
-  });
-}
 let themeMenuEl = null,
   themeAnchor = null;
 function closeThemeMenu(back) {
@@ -94,15 +70,6 @@ function abrirMenu(anchor, rotulo, montar) {
   m.style.left = Math.round(scrollX + Math.max(8, Math.min(innerWidth - w - 8, r.right - w))) + 'px';
   (m.querySelector('[aria-checked=true]') || m.querySelector('button')).focus({ preventScroll: true });
 }
-function openThemeMenu(anchor) {
-  abrirMenu(anchor, tx('tema.titulo'), m => {
-    const p = document.createElement('p');
-    p.className = 'tm-t';
-    p.setAttribute('aria-hidden', 'true');
-    p.textContent = tx('tema.titulo');
-    m.append(p, ...themeOpts());
-  });
-}
 /* Quando o celular troca entre claro e escuro, o modo Automático acompanha. */
 darkMQ.addEventListener('change', () => {
   applyTheme();
@@ -117,7 +84,6 @@ export {
   abrirMenu,
   applyTheme,
   closeThemeMenu,
-  openThemeMenu,
   themeAnchor,
   themeDef,
   themeLabel,

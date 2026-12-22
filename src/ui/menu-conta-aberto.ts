@@ -4,7 +4,7 @@ import { LOCAL } from '../i18n/formatos.js';
 import { juntarTextos, tx } from '../i18n/index.js';
 import textos from '../i18n/pt-BR-conta';
 import { IDIOMAS } from '../i18n/idiomas';
-import { carregarAdmin } from '../nucleo/carga-admin.js';
+import { carregarAdmin } from '../nucleo/carga-admin';
 import { S as estado } from '../nucleo/estado.js';
 import * as tema from './tema.js';
 import { abrirMenu, closeThemeMenu } from './tema.js';

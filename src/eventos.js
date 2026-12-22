@@ -1,5 +1,5 @@
 import { ACT } from './acoes.js';
-import { adm, carregarAdmin } from './nucleo/carga-admin.js';
+import { adm, carregarAdmin } from './nucleo/carga-admin';
 import { fmtL, normName, soVer } from './dominio/grupo.js';
 import { applyBusy, setBusy, setCAP, sleep } from './nucleo/backend.js';
 import { S } from './nucleo/estado.js';

@@ -1355,9 +1355,14 @@ describe('planos no app (KAN-119)', () => {
     await fimDaTransicao();
     await conta('dono', { plano: 'B' });
     await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'B', ate: null, o: 'pago', t: false } }));
-    await conta('dono', { teste: Date.now() - 864e5 });
-    const fim = Date.now() - 864e5 + 14 * 864e5;
+    const inicio = Date.now() - 864e5,
+      fim = inicio + 14 * 864e5;
+    await conta('dono', { teste: inicio });
     await assertSucceeds(updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: fim, o: 'teste', t: true } }));
+    await assertFails(
+      updateDoc(doc(db.dono(), G), { pl: { id: 'A', ate: fim + 1, o: 'teste', t: true } }),
+      'validade maior que o fim do teste'
+    );
     await assertFails(updateDoc(doc(db.adm(), G), { pl: { id: 'B', ate: null, o: 'pago', t: false } }), 'convidado');
     // Mudar outra coisa do grupo com o espelho igual ao gravado continua valendo.
     await assertSucceeds(updateDoc(doc(db.dono(), G), { 'cfg.place': 'Quadra C' }));

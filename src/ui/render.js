@@ -17,7 +17,7 @@ import { S } from '../nucleo/estado.js';
 import { $, fdate, main } from '../nucleo/util.js';
 import { isStandalone } from '../pwa.js';
 import { ensurePres, ensureVotos } from '../rotas';
-import { adm, carregarAdmin } from '../nucleo/carga-admin.js';
+import { adm, carregarAdmin } from '../nucleo/carga-admin';
 import { tx } from '../i18n/index.js';
 import { LOCAL } from '../i18n/formatos.js';
 import { IDIOMAS } from '../i18n/idiomas.ts';

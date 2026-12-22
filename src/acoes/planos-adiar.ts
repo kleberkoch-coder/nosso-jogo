@@ -1,5 +1,5 @@
 /* Ações dos planos (KAN-119): o código delas e as janelas baixam no primeiro toque (acoes/plano.ts), para a gestão
-   abrir leve (KAN-274, pelada-v119). Fazem parte de ACT (src/admin.js). */
+   abrir leve (KAN-274, pelada-v119). Fazem parte de ACT (src/admin.ts). */
 import { tx } from '../i18n/index.js';
 import { toast } from '../nucleo/util.js';
 

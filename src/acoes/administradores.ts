@@ -1,5 +1,5 @@
 /* Ações dos administradores convidados: aceitar o convite, link de convite, remover e permissões (KAN-201, KAN-204).
-   Saíram de acoes/grupo-lote.js na v87 (KAN-220: arquivos menores, por assunto) e baixam junto com ele, no primeiro
+   Saíram de acoes/grupo-lote na v87 (KAN-220: arquivos menores, por assunto) e baixam junto com ele, no primeiro
    uso de uma ação de grupo (acoes/grupo.ts). */
 import { APP } from '../dominio/esportes.js';
 import { gname } from '../dominio/grupo.js';

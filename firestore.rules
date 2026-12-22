@@ -325,10 +325,31 @@ service cloud.firestore {
         && (resource == null || !('criada' in resource.data) || request.resource.data.criada == resource.data.criada)
         && (!('criada' in request.resource.data) || request.resource.data.criada is int);
     }
-    // Espelho do plano no grupo (pl), só para a tela: formato pequeno e conhecido.
-    function espelhoOk() {
+    // Espelho do plano no grupo (pl): formato pequeno e conhecido.
+    // KAN-307 (pelada-v135): as regras do Storage usam o espelho (limite de convidados e fundo dos cards), então ele
+    // tem de bater com o plano de verdade do organizador: "A" só com o Plano A em vigor (pago, teste ou transição) e
+    // "B" só com o Plano B pago, e a validade não passa da real. "gratis" (ou sem plano) sempre pode.
+    function fimDoPlanoA(c) {
+      let teste = c.get('teste', null) is int ? c.get('teste', 0) + 1209600000 : 0;
+      let pagoAte = pagoContratado(c) && c.get('planoAte', null) is int ? c.get('planoAte', 0) : 0;
+      let t = transicaoAte();
+      let maior = teste > t ? teste : t;
+      return pagoAte > maior ? pagoAte : maior;
+    }
+    function espelhoReal(pl, uid) {
+      let c = fichaConta(uid);
+      let semFim = pagoContratado(c) && c.get('planoAte', null) == null;
+      let ate = pl.get('ate', null);
+      return pl.get('id', 'gratis') == 'gratis'
+        || (pl.get('id', '') == 'B' && pagoContratado(c) && c.get('plano', '') == 'B'
+            && (semFim || (ate is int && ate <= c.get('planoAte', 0))))
+        || (pl.get('id', '') == 'A' && planoPago(uid) && (semFim || (ate is int && ate <= fimDoPlanoA(c))));
+    }
+    function espelhoOk(uid) {
       return !('pl' in request.resource.data) || (request.resource.data.pl is map
-        && request.resource.data.pl.keys().hasOnly(['id', 'ate', 'o', 't']));
+        && request.resource.data.pl.keys().hasOnly(['id', 'ate', 'o', 't'])
+        && (resource != null && request.resource.data.pl == resource.data.get('pl', null)
+            || espelhoReal(request.resource.data.pl, uid)));
     }
     // KAN-294 (pelada-v126): cards do grupo em cfg.cards = {modelos (até 12), usos (por tipo de card; "campeao" desde a
     // pelada-v131, KAN-295)}. Mudar só com o
@@ -486,7 +507,10 @@ service cloud.firestore {
         && d.d is string && d.d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && d.get('onde', []) is list && d.get('onde', []).size() <= 6
         && d.get('onde', []).toSet().difference(['link', 'voto', 'aval', 'gestao', 'inicio', 'outro'].toSet()).size() == 0
-        && d.get('grupos', []) is list && d.get('grupos', []).size() <= 50
+        // KAN-323 (pelada-v135): até 20 identificadores de grupo (o que o app manda), cada um com letras, números, _ e -,
+        // até 64 letras; item que não é texto quebra o join e a gravação é recusada.
+        && d.get('grupos', []) is list && d.get('grupos', []).size() <= 20
+        && d.get('grupos', []).join('|').matches('([A-Za-z0-9_-]{1,64}([|][A-Za-z0-9_-]{1,64}){0,19})?')
         && d.conta == realUser()
         && d.n is int && d.n >= 0 && d.n <= 1000000
         && d.get('e', 0) is int && d.get('e', 0) >= 0 && d.get('e', 0) <= 1000000
@@ -509,7 +533,7 @@ service cloud.firestore {
       // Grupo novo conta no limite de grupos por conta (KAN-89); obrigatório de novo desde a pelada-v28 (KAN-134).
       allow create: if realUser() && request.resource.data.owner == request.auth.uid && caixaOk() && !contaBloq()
         && !('bloq' in request.resource.data)
-        && nomeOk('name') && grupoContado(gid) && cabeNoPlano(gid, request.auth.uid)
+        && nomeOk('name') && grupoContado(gid) && cabeNoPlano(gid, request.auth.uid) && espelhoOk(request.auth.uid)
         && (request.resource.data.get('cfg', {}).get('vagasCtrl', false) != true || planoPago(request.auth.uid));
       // Dono e data de criação não mudam; só o organizador ativa ou inativa o grupo.
       allow update: if adminAtivo(gid)
@@ -524,7 +548,7 @@ service cloud.firestore {
             || cabeNoPlano(gid, resource.data.owner))
         && (request.resource.data.get('cfg', {}).get('vagasCtrl', false) != true
             || resource.data.get('cfg', {}).get('vagasCtrl', false) == true || pago(gid))
-        && espelhoOk()
+        && espelhoOk(resource.data.owner)
         // KAN-204: a lista de convidados (adms) só o organizador arruma; quem entra ou sai pelo convite usa as regras abaixo.
         && (!('adms' in request.resource.data.diff(resource.data).affectedKeys()) || isOwner(gid))
         // KAN-117: o bloqueio (bloq) só o portal muda.

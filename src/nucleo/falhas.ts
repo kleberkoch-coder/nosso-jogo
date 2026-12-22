@@ -12,7 +12,6 @@
 import * as backend from './backend.js';
 import { S } from './estado';
 import { today } from './util.js';
-import { caminhosDaGravacao } from '../dominio/recusa.ts';
 
 type Tipo = 'appcheck' | 'erro' | 'gravacao' | 'demora' | 'parte';
 /* KAN-263: a parte que não baixou vira "parte" (mesma conta de dominio/falhas.ts, ehParte, que só baixa depois). */
@@ -71,7 +70,12 @@ export function ligarColetor() {
     const r = (e as PromiseRejectionEvent).reason;
     /* KAN-327: promessa de gravação recusada sem tratamento também diz o caminho (mascarado). */
     const cod = (r && (r.code || r.message)) || String(r);
-    registrarFalha('erro', r && r.caminhoBruto ? cod + ' · ' + caminhosDaGravacao(r.caminhoBruto) : cod, r && r.stack);
+    if (!(r && r.caminhoBruto)) return registrarFalha('erro', cod, r && r.stack);
+    /* KAN-310: a regra do caminho mascarado só baixa quando precisa. */
+    import('../dominio/recusa.ts').then(
+      m => registrarFalha('erro', cod + ' · ' + m.caminhosDaGravacao(r.caminhoBruto), r.stack),
+      () => registrarFalha('erro', cod, r.stack)
+    );
   });
   document.addEventListener('nj-gravacao-falhou', e => registrarFalha('gravacao', (e as CustomEvent).detail || '?'));
   document.addEventListener('nj-appcheck-falhou', e => registrarFalha('appcheck', (e as CustomEvent).detail || '?'));

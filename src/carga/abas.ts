@@ -2,7 +2,7 @@
    rodada aberta, caixa, quem mais joga junto, histórico e a rodada de uma votação antiga. A ordem das leituras é a
    mesma de antes (o caixa vem antes de "quem joga junto", e o saldo e o A pagar, depois). */
 import { curRodada } from '../dominio/grupo.js';
-import { adm } from '../nucleo/carga-admin.js';
+import { adm } from '../nucleo/carga-admin';
 import { S, SUBS, drop, sub, subQ } from '../nucleo/estado';
 import { cargaCaixa, cargaSaldoEAPagar, type GestaoCaixa } from './caixa';
 import { dia, JUNTOS_RODADAS } from './rodada';

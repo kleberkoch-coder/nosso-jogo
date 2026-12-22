@@ -1,6 +1,6 @@
 /* Ações dos avulsos (quem joga sem estar no elenco): adicionar à rodada, escolher quem já jogou, editar, esquecer
    e pôr no elenco. Saíram de acoes/rodada.js na v87 (KAN-220: arquivos menores, por assunto). Fazem parte de ACT
-   (src/admin.js). */
+   (src/admin.ts). */
 import { curRodada, normName, pname, ppos, setLvl } from '../dominio/grupo.js';
 import { tx } from '../i18n/index.js';
 import { LOCAL } from '../i18n/formatos.js';
@@ -12,7 +12,7 @@ import { lerContato } from '../ui/contato-form';
 import { closeDlg, confirmou, val } from '../ui/dialogos.js';
 import { janelaAvulso, janelaEditarAvulso, playerDlg } from '../ui/JanelasGestao';
 import { changed } from '../ui/render.js';
-import { porNoTime } from './rodada.js';
+import { porNoTime } from './rodada';
 
 type El = HTMLElement & { dataset: DOMStringMap };
 const novoId = (): string => (backend as any).B.newId();

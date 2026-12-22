@@ -1,5 +1,5 @@
 /* Ações da janela "Avisos no celular" (KAN-242). O código baixa na primeira vez que uma é usada (ui/AvisosJanela.tsx),
-   para a gestão abrir leve. Fazem parte de ACT (src/admin.js). */
+   para a gestão abrir leve. Fazem parte de ACT (src/admin.ts). */
 import { tx } from '../i18n/index.js';
 import { toast } from '../nucleo/util.js';
 

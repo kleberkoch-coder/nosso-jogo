@@ -7,7 +7,7 @@ import { simboloMoeda } from '../i18n/formatos.js';
 import { juntarTextos, tp, tx } from '../i18n/index.js';
 import textos from '../i18n/pt-BR-extra';
 import * as banco from '../nucleo/backend.js';
-import { adm } from '../nucleo/carga-admin.js';
+import { adm } from '../nucleo/carga-admin';
 import { editRod } from '../nucleo/edicoes.js';
 import { GB, S, w } from '../nucleo/estado';
 import type { Extra, RespostaExtra } from '../nucleo/tipos';

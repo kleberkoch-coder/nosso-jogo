@@ -1,5 +1,5 @@
 /* Ações do extra da rodada na gestão (KAN-228). O código baixa na primeira vez que uma é usada
-   (telas/ExtraRodada.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.js). */
+   (telas/ExtraRodada.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.ts). */
 import { tx } from '../i18n/index.js';
 import { toast } from '../nucleo/util.js';
 

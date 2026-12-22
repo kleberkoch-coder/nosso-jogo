@@ -2,7 +2,7 @@
 import { definirRegiao } from '../i18n/formatos.js';
 import { regiaoDe } from '../dominio/regiao.ts';
 import * as banco from '../nucleo/backend.js';
-import { carregarAdmin } from '../nucleo/carga-admin.js';
+import { carregarAdmin } from '../nucleo/carga-admin';
 import { S } from '../nucleo/estado';
 import { cl } from '../nucleo/util.js';
 // O banco é JavaScript sem tipos e é trocado ao iniciar (setB): lido na hora.

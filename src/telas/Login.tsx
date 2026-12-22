@@ -7,7 +7,7 @@ import { tx } from '../i18n/index.js';
 import { S as estado } from '../nucleo/estado.js';
 import { $ } from '../nucleo/util.js';
 import { val } from '../ui/dialogos.js';
-import { carregarAdmin } from '../nucleo/carga-admin.js';
+import { carregarAdmin } from '../nucleo/carga-admin';
 
 // O estado ainda é JavaScript sem tipos.
 const S = estado;

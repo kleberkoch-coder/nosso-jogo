@@ -1,5 +1,5 @@
 /* Ações do afastamento (KAN-208). O código delas e a janela baixam na primeira vez que uma é usada
-   (acoes/afastamento-lote.ts e ui/AfastamentoJanela.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.js). */
+   (acoes/afastamento-lote.ts e ui/AfastamentoJanela.tsx), para a gestão abrir leve. Fazem parte de ACT (src/admin.ts). */
 import { tx } from '../i18n/index.js';
 import { toast } from '../nucleo/util.js';
 

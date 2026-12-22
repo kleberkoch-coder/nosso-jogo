@@ -1,5 +1,5 @@
 /* Ações dos planos (KAN-119, pelada-v70): ver os planos, testar o Plano A, avisos e escolher os grupos ativos.
-   Fazem parte de ACT (src/admin.js). */
+   Fazem parte de ACT (src/admin.ts). */
 import { TESTE_DIAS, fimDoTeste, ultimoDia } from '../dominio/planos';
 import { fdia } from '../dominio/grupo.js';
 import { tp, tx } from '../i18n/index.js';

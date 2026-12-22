@@ -5,7 +5,7 @@ import { aplicarCatalogo } from '../dominio/esportes.js';
 import { LOCAL } from '../i18n/formatos.js';
 import { CHAVE_IDIOMA, carregarIdioma, idiomaValido, type Idioma, type Parte } from '../i18n/idiomas';
 import * as banco from './backend.js';
-import { adm } from './carga-admin.js';
+import { adm } from './carga-admin';
 import { S } from './estado';
 
 // O banco é JavaScript sem tipos e é trocado ao iniciar (setB): lido na hora.

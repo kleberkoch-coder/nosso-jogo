@@ -538,6 +538,13 @@ service cloud.firestore {
         && !('bloq' in request.resource.data)
         && nomeOk('name') && grupoContado(gid) && cabeNoPlano(gid, request.auth.uid) && espelhoOk(request.auth.uid)
         && (request.resource.data.get('cfg', {}).get('vagasCtrl', false) != true || planoPago(request.auth.uid));
+      // KAN-307 (pelada-v135): o espelho do plano (pl) muda numa gravação só dele, feita pelo organizador do grupo
+      // (é o que o app faz), e tem de bater com o plano de verdade. Fica numa regra à parte, antes da principal, porque a
+      // regra principal já é longa e o Firebase avalia no máximo 1.000 expressões por pedido.
+      allow update: if resource.data.owner == request.auth.uid && realUser()
+        && resource.data.get('bloq', false) != true && !contaBloq()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pl'])
+        && espelhoOk(resource.data.owner);
       // Dono e data de criação não mudam; só o organizador ativa ou inativa o grupo.
       allow update: if adminAtivo(gid)
         && request.resource.data.owner == resource.data.owner
@@ -551,7 +558,8 @@ service cloud.firestore {
             || cabeNoPlano(gid, resource.data.owner))
         && (request.resource.data.get('cfg', {}).get('vagasCtrl', false) != true
             || resource.data.get('cfg', {}).get('vagasCtrl', false) == true || pago(gid))
-        && espelhoOk(resource.data.owner)
+        // KAN-307: o espelho do plano (pl) só muda pela regra própria dele, acima.
+        && !('pl' in request.resource.data.diff(resource.data).affectedKeys())
         // KAN-204: a lista de convidados (adms) só o organizador arruma; quem entra ou sai pelo convite usa as regras abaixo.
         && (!('adms' in request.resource.data.diff(resource.data).affectedKeys()) || isOwner(gid))
         // KAN-117: o bloqueio (bloq) só o portal muda.
